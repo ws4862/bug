@@ -105,30 +105,8 @@ startBug();
 </html>
 """
 
-# Criar HTML automaticamente
+# Criar index.html automaticamente
 (ROOT / "index.html").write_text(HTML, encoding="utf-8")
-
-# Descobrir IP da rede
-s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-try:
-    s.connect(("8.8.8.8", 80))
-    IP = s.getsockname()[0]
-finally:
-    s.close()
-
-# Configurar bug.local
-from zeroconf import Zeroconf, ServiceInfo
-
-zc = Zeroconf()
-info = ServiceInfo(
-    "_http._tcp.local.",
-    "WatSiteBug._http._tcp.local.",
-    addresses=[socket.inet_aton(IP)],
-    port=PORT,
-    server="bug.local."
-)
-
-zc.register_service(info)
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -137,9 +115,8 @@ class Handler(SimpleHTTPRequestHandler):
 print("=" * 35)
 print("       WatSiteBug SERVER")
 print("=" * 35)
-print("HTML criado!")
-print(f"Endereço: http://bug.local:{PORT}")
-print(f"IP:       http://{IP}:{PORT}")
+print("HTML criado automaticamente!")
+print(f"Local: http://localhost:{PORT}")
 print("=" * 35)
 
 server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
@@ -150,5 +127,3 @@ except KeyboardInterrupt:
     print("\nServidor encerrado.")
 finally:
     server.server_close()
-    zc.unregister_all_services()
-    zc.close()
