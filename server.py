@@ -1,10 +1,12 @@
 
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-import socket
+import os
+import traceback
 
 ROOT = Path(__file__).resolve().parent
-PORT = 5000
+PORT = int(os.environ.get("PORT", "5000"))
+HOST = "0.0.0.0"
 
 HTML = r"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -18,7 +20,7 @@ HTML = r"""<!DOCTYPE html>
 
 body {
     margin: 0;
-    height: 100vh;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -73,8 +75,6 @@ async function startBug() {
         return;
     }
 
-    status.textContent = "SOLICITANDO PERMISSÃO...";
-
     let permission = Notification.permission;
 
     if (permission === "default") {
@@ -82,11 +82,11 @@ async function startBug() {
     }
 
     if (permission !== "granted") {
-        status.textContent = "NOTIFICAÇÕES BLOQUEADAS";
+        status.textContent = "NOTIFICATIONS BLOCKED";
         return;
     }
 
-    status.textContent = "WATSITEBUG ATIVO";
+    status.textContent = "WATSITEBUG ACTIVE";
 
     function notify() {
         new Notification("WatSiteBug", {
@@ -105,25 +105,39 @@ startBug();
 </html>
 """
 
-# Criar index.html automaticamente
+# Gerar index.html
 (ROOT / "index.html").write_text(HTML, encoding="utf-8")
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
-print("=" * 35)
-print("       WatSiteBug SERVER")
-print("=" * 35)
-print("HTML criado automaticamente!")
-print(f"Local: http://localhost:{PORT}")
-print("=" * 35)
+    def log_message(self, format, *args):
+        print("[HTTP]", format % args, flush=True)
 
-server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    def do_GET(self):
+        if self.path == "/":
+            self.path = "/index.html"
+        super().do_GET()
+
+print("=" * 40, flush=True)
+print("       WATSITEBUG SERVER", flush=True)
+print("=" * 40, flush=True)
+print("HTML criado automaticamente!", flush=True)
+print(f"Host: {HOST}", flush=True)
+print(f"Porta: {PORT}", flush=True)
 
 try:
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    print("Servidor iniciado com sucesso!", flush=True)
     server.serve_forever()
+
 except KeyboardInterrupt:
-    print("\nServidor encerrado.")
+    print("Servidor encerrado.", flush=True)
+
+except Exception:
+    traceback.print_exc()
+
 finally:
-    server.server_close()
+    if "server" in globals():
+        server.server_close()
